@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Command Centre</title>
+<style>
+/* ── RESET & TOKENS ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0e14;
+  --s1:#131720;
+  --s2:#1a1f2e;
+  --s3:#222840;
+  --bdr:rgba(255,255,255,0.07);
+  --bdr2:rgba(255,255,255,0.14);
+  --text:#e2e6f0;
+  --sub:#8892a4;
+  --hint:#4a5568;
+  --blue:#4f9ef8;
+  --bluedim:rgba(79,158,248,0.12);
+  --green:#3dd68c;
+  --greendim:rgba(61,214,140,0.12);
+  --amber:#f7be4f;
+  --amberdim:rgba(247,190,79,0.12);
+  --coral:#f97b5a;
+  --coraldim:rgba(249,123,90,0.12);
+  --r:8px;
+  --rl:12px;
+  --mono:'Courier New',monospace;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+
+/* ── TICKER ── */
+.ticker{background:var(--blue);overflow:hidden;position:relative;height:32px;display:flex;align-items:center}
+.ticker-badge{background:#0a1628;color:var(--blue);font-size:9px;font-weight:700;letter-spacing:1.5px;padding:0 12px;height:100%;display:flex;align-items:center;flex-shrink:0;z-index:2}
+.ticker-mask{flex:1;overflow:hidden;position:relative}
+.ticker-track{display:flex;white-space:nowrap;animation:scroll 60s linear infinite}
+.ticker-track:hover{animation-play-state:paused}
+.ticker-item{font-size:11px;font-weight:600;color:#0a1628;padding:0 32px 0 0}
+.ticker-sep{font-size:11px;color:rgba(10,22,40,0.4);padding:0 8px 0 0}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--s1);border-bottom:1px solid var(--bdr)}
+.hdr-brand{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue)}
+.hdr-clock{font-family:var(--mono);font-size:24px;color:var(--text);letter-spacing:2px}
+.hdr-date{font-size:11px;color:var(--sub);text-align:right;margin-top:2px}
+.hdr-auth{display:flex;align-items:center;gap:8px}
+.auth-chip{display:flex;align-items:center;gap:5px;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--bdr);cursor:pointer;transition:.15s;background:var(--s2);color:var(--sub)}
+.auth-chip:hover{border-color:var(--bdr2);color:var(--text)}
+.auth-chip.connected{border-color:var(--green);color:var(--green);background:var(--greendim)}
+.auth-chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ── CONFIG BANNER ── */
+.config-banner{background:var(--amberdim);border:1px solid var(--amber);border-radius:var(--r);padding:12px 16px;margin:12px 16px;font-size:12px;color:var(--amber);display:none}
+.config-banner.show{display:block}
+.config-banner strong{display:block;margin-bottom:4px;font-size:13px}
+.config-banner a{color:var(--amber);text-decoration:underline}
+
+/* ── NAV ── */
+.nav{display:flex;gap:2px;padding:0 16px;background:var(--s1);border-bottom:1px solid var(--bdr);overflow-x:auto}
+.nav-tab{padding:10px 16px;font-size:12px;font-weight:500;letter-spacing:.3px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ── LAYOUT ── */
+.main{padding:16px;max-width:1400px;margin:0 auto}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
+.g-cal{display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px}
+@media(max-width:900px){.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.g-cal{grid-template-columns:1fr}}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden;margin-bottom:0}
+.card+.card{margin-top:12px}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--bdr)}
+.ct{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--sub)}
+.cb{padding:12px 14px}
+.cb.scroll{max-height:320px;overflow-y:auto}
+.cb.scroll::-webkit-scrollbar{width:3px}
+.cb.scroll::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+
+/* ── BADGE ── */
+.badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px}
+.bb{background:var(--bluedim);color:var(--blue)}
+.bg{background:var(--greendim);color:var(--green)}
+.ba{background:var(--amberdim);color:var(--amber)}
+.bc{background:var(--coraldim);color:var(--coral)}
+.bx{background:var(--s2);color:var(--sub);border:1px solid var(--bdr)}
+
+/* ── BUTTONS ── */
+.btn{background:var(--s2);border:1px solid var(--bdr2);color:var(--text);border-radius:var(--r);padding:6px 14px;font-size:12px;cursor:pointer;font-family:inherit;transition:.1s}
+.btn:hover{background:var(--s3);border-color:var(--bdr2)}
+.btn-sm{padding:3px 9px;font-size:11px}
+.btn-primary{background:var(--bluedim);color:var(--blue);border-color:var(--blue)}
+.btn-primary:hover{background:var(--blue);color:#0a1628}
+.btn-danger{background:none;border:none;color:var(--hint);cursor:pointer;font-size:14px;padding:2px 5px;line-height:1}
+.btn-danger:hover{color:var(--coral)}
+.btn-full{width:100%;margin-top:8px}
+
+/* ── FORMS ── */
+input,select,textarea{background:var(--s2);border:1px solid var(--bdr);color:var(--text);border-radius:var(--r);padding:7px 10px;font-family:inherit;font-size:13px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+textarea{resize:vertical;min-height:80px;line-height:1.5}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.mt8{margin-top:8px}
+.lbl{font-size:10px;color:var(--sub);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+
+/* ── MAIL ── */
+.mail-row{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px solid var(--bdr);cursor:pointer}
+.mail-row:last-child{border-bottom:none}
+.mail-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);margin-top:4px;flex-shrink:0}
+.mail-info{flex:1;min-width:0}
+.mail-from{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-subj{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mail-time{font-family:var(--mono);font-size:10px;color:var(--hint);flex-shrink:0;margin-top:3px}
+
+/* ── EVENTS ── */
+.ev{display:flex;align-items:stretch;gap:8px;padding:8px 0;border-bottom:1px solid var(--bdr)}
+.ev:last-child{border-bottom:none}
+.ev-bar{width:3px;border-radius:3px;background:var(--blue);flex-shrink:0}
+.ev-bar.g{background:var(--green)}.ev-bar.a{background:var(--amber)}.ev-bar.c{background:var(--coral)}
+.ev-body{flex:1;min-width:0}
+.ev-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-sub{font-size:11px;color:var(--sub);margin-top:2px}
+
+/* ── WEEK STRIP ── */
+.wstrip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.wstrip::-webkit-scrollbar{height:3px}
+.wstrip::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+.wday{flex-shrink:0;width:76px;background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r);padding:8px;text-align:center}
+.wday.today{border-color:var(--blue);background:var(--bluedim)}
+.wday-name{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px}
+.wday-num{font-family:var(--mono);font-size:19px;font-weight:700;margin:4px 0;color:var(--text)}
+.wday.today .wday-num{color:var(--blue)}
+.wday-ev{font-size:10px;color:var(--hint)}
+.wday-dot{width:5px;height:5px;border-radius:50%;background:var(--amber);margin:3px auto 0}
+
+/* ── CALENDAR ── */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-nav-lbl{font-size:13px;font-weight:500}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dn{font-size:10px;color:var(--hint);text-align:center;padding:4px 0;font-weight:600}
+.cal-d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:6px;cursor:pointer;color:var(--text);position:relative;transition:.1s}
+.cal-d:hover{background:var(--s3)}
+.cal-d.other{color:var(--hint)}
+.cal-d.today{background:var(--blue);color:#0a1628;font-weight:700}
+.cal-d.hase::after{content:'';position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--amber)}
+.cal-d.today.hase::after{background:rgba(10,22,40,.8)}
+
+/* ── COUNTDOWNS ── */
+.cd-card{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rl);padding:14px;margin-bottom:8px}
+.cd-card:last-child{margin-bottom:0}
+.cd-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.cd-name{font-size:14px;font-weight:500}
+.cd-date-lbl{font-size:11px;color:var(--hint);margin-bottom:10px}
+.cd-units{display:flex;align-items:center;gap:4px}
+.cd-unit{text-align:center;min-width:44px;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:6px 4px}
+.cd-num{font-family:var(--mono);font-size:22px;font-weight:700;display:block;line-height:1}
+.cd-lbl{font-size:9px;color:var(--hint);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;display:block}
+.cd-sep{font-family:var(--mono);font-size:18px;color:var(--hint)}
+
+/* ── NOTES ── */
+.note-card{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r);padding:10px 12px;margin-bottom:6px;position:relative}
+.note-card.reminder{border-left:3px solid var(--amber);border-radius:0 var(--r) var(--r) 0}
+.note-text{font-size:13px;line-height:1.55;color:var(--text);padding-right:24px}
+.note-meta{font-size:10px;color:var(--hint);margin-top:5px}
+.note-del{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--hint);cursor:pointer;font-size:14px;padding:2px 4px;line-height:1}
+.note-del:hover{color:var(--coral)}
+
+/* ── METRIC CHIPS ── */
+.metrics{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.metric{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r);padding:10px 14px;flex:1;min-width:80px}
+.metric-val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--text)}
+.metric-lbl{font-size:10px;color:var(--sub);margin-top:2px;letter-spacing:.3px}
+
+/* ── EMPTY / LOADING ── */
+.empty{color:var(--hint);font-size:12px;text-align:center;padding:20px;font-style:italic}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--bdr2);border-top-color:var(--blue);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── PANE ── */
+.pane{display:none}.pane.on{display:block}
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-badge">LIVE NEWS</div>
+  <div class="ticker-mask">
+    <div class="ticker-track" id="tickerTrack">
+      <span class="ticker-item">Loading headlines...</span>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div>
+    <div class="hdr-brand">Command Centre</div>
+  </div>
+  <div style="text-align:center">
+    <div class="hdr-clock" id="clock">--:--:--</div>
+    <div class="hdr-date" id="dateDisp">--</div>
+  </div>
+  <div class="hdr-auth">
+    <div class="auth-chip" id="chip-gmail" onclick="signInGoogle()">
+      <div class="dot"></div>Gmail
+    </div>
+    <div class="auth-chip" id="chip-cal" onclick="signInGoogle()">
+      <div class="dot"></div>Calendar
+    </div>
+    <button class="btn btn-sm" onclick="signOut()" id="signout-btn" style="display:none">Sign out</button>
+  </div>
+</div>
+
+<!-- CONFIG BANNER -->
+<div class="config-banner" id="configBanner">
+  <strong>&#9888; Setup required — see the SETUP guide</strong>
+  Replace <code>YOUR_GOOGLE_CLIENT_ID</code>, <code>YOUR_JSONBIN_BIN_ID</code> and <code>YOUR_JSONBIN_API_KEY</code> in the script at the bottom of this file. News ticker works automatically via BBC RSS — no extra key needed.
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-tab on" onclick="nav('overview',this)">Overview</div>
+  <div class="nav-tab" onclick="nav('calendar',this)">Calendar</div>
+  <div class="nav-tab" onclick="nav('mail',this)">Mail</div>
+  <div class="nav-tab" onclick="nav('countdown',this)">Countdowns</div>
+  <div class="nav-tab" onclick="nav('notes',this)">Notes &amp; Reminders</div>
+</div>
+
+<div class="main">
+
+  <!-- ===== OVERVIEW ===== -->
+  <div id="pane-overview" class="pane on">
+    <div class="g3" style="margin-bottom:12px">
+
+      <div class="card">
+        <div class="ch"><span class="ct">Unread mail</span><span class="badge bb" id="ov-mailbadge">-</span></div>
+        <div class="cb" id="ov-mailbody"><div class="empty"><span class="spin"></span>Connecting...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">Today</span><span class="badge ba" id="ov-todaybadge">0</span></div>
+        <div class="cb" id="ov-todaybody"><div class="empty"><span class="spin"></span>Loading...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">Next countdown</span></div>
+        <div class="cb" id="ov-cdbox"><div class="empty">Add a countdown</div></div>
+      </div>
+
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">This week</span></div>
+      <div class="cb"><div class="wstrip" id="weekStrip"></div></div>
+    </div>
+  </div>
+
+  <!-- ===== CALENDAR ===== -->
+  <div id="pane-calendar" class="pane">
+    <div class="g-cal">
+      <div>
+        <div class="card">
+          <div class="ch"><span class="ct" id="calMonthLbl">Month</span></div>
+          <div class="cb">
+            <div class="cal-nav">
+              <button class="btn btn-sm" onclick="chMonth(-1)">&#9664;</button>
+              <span id="calMonthFull"></span>
+              <button class="btn btn-sm" onclick="chMonth(1)">&#9654;</button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <div class="ch"><span class="ct">Add event</span></div>
+          <div class="cb">
+            <div class="lbl">Title</div>
+            <input type="text" id="evTitle" placeholder="Meeting, appointment..." style="margin-bottom:8px">
+            <div class="row">
+              <div><div class="lbl">Date</div><input type="date" id="evDate"></div>
+              <div><div class="lbl">Time</div><input type="time" id="evTime"></div>
+            </div>
+            <div class="mt8"><div class="lbl">Location</div><input type="text" id="evLoc" placeholder="Optional"></div>
+            <button class="btn btn-primary btn-full" onclick="addEvent()">+ Add event</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <span class="ct">Upcoming events</span>
+          <button class="btn btn-sm" onclick="loadCalendar()">&#8635; Refresh</button>
+        </div>
+        <div class="cb scroll" id="allEvents"><div class="empty"><span class="spin"></span>Loading...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIL ===== -->
+  <div id="pane-mail" class="pane">
+    <div class="card">
+      <div class="ch">
+        <span class="ct">Unread inbox <span class="badge bb" id="mailbadge2" style="margin-left:6px">-</span></span>
+        <div class="row" style="gap:10px;flex:0">
+          <button class="btn btn-sm" onclick="loadGmail()">&#8635; Refresh</button>
+          <a href="https://mail.google.com" target="_blank" style="font-size:11px;color:var(--blue);text-decoration:none">Open Gmail &#8599;</a>
+        </div>
+      </div>
+      <div class="cb scroll" id="mailFull"><div class="empty"><span class="spin"></span>Connecting to Gmail...</div></div>
+    </div>
+  </div>
+
+  <!-- ===== COUNTDOWNS ===== -->
+  <div id="pane-countdown" class="pane">
+    <div class="g2">
+      <div class="card">
+        <div class="ch"><span class="ct">Add countdown</span></div>
+        <div class="cb">
+          <div class="lbl">Event name</div>
+          <input type="text" id="cdTitle" placeholder="e.g. Mexico Trip!" style="margin-bottom:8px">
+          <div class="row">
+            <div><div class="lbl">Date</div><input type="date" id="cdDate"></div>
+            <div><div class="lbl">Time</div><input type="time" id="cdTime" value="09:00"></div>
+          </div>
+          <div class="mt8"><div class="lbl">Colour</div>
+            <select id="cdColor">
+              <option value="blue">Blue</option>
+              <option value="green" selected>Green</option>
+              <option value="amber">Amber</option>
+              <option value="coral">Red/Coral</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="addCountdown()">+ Add countdown</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="ct">Active countdowns</span></div>
+        <div class="cb scroll" id="cdList"><div class="empty">No countdowns yet</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NOTES ===== -->
+  <div id="pane-notes" class="pane">
+    <div class="g2">
+      <div class="card">
+        <div class="ch"><span class="ct">Add note / reminder</span></div>
+        <div class="cb">
+          <textarea id="noteText" placeholder="Type your note or reminder..."></textarea>
+          <div class="row mt8">
+            <div>
+              <div class="lbl">Type</div>
+              <select id="noteType">
+                <option value="note">Note</option>
+                <option value="reminder">Reminder</option>
+              </select>
+            </div>
+            <div>
+              <div class="lbl">Due date (optional)</div>
+              <input type="date" id="noteDate">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="addNote()">Save</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="ct">My notes &amp; reminders</span><span class="badge bx" id="noteCount">0</span></div>
+        <div class="cb scroll" id="notesList"><div class="empty">No notes yet</div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async></script>
+
+<script>
+// ╔══════════════════════════════════════════════════════════╗
+// ║  CONFIG — REPLACE THESE THREE VALUES                     ║
+// ╚══════════════════════════════════════════════════════════╝
+var GOOGLE_CLIENT_ID   = 'YOUR_GOOGLE_CLIENT_ID';   // from Google Cloud Console
+var JSONBIN_BIN_ID     = 'YOUR_JSONBIN_BIN_ID';     // from jsonbin.io
+var JSONBIN_API_KEY    = 'YOUR_JSONBIN_API_KEY';    // from jsonbin.io
+// ══════════════════════════════════════════════════════════
+
+var JSONBIN_URL = 'https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID;
+
+// ── STATE ──
+var notes = [], customEvents = [], countdowns = [];
+var calEvents = [], gmailMsgs = [];
+var calMonth = new Date();
+var googleToken = null;
+var syncTimeout = null;
+var configured = GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID';
+
+if (!configured) document.getElementById('configBanner').classList.add('show');
+
+// ── UTILS ──
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt2(n){ return String(n).padStart(2,'0'); }
+function allEvs(){ return [...calEvents,...customEvents].sort((a,b)=>a.date.localeCompare(b.date)); }
+var colMap = {blue:'var(--blue)',green:'var(--green)',amber:'var(--amber)',coral:'var(--coral)'};
+var barClass = ['','g','a','c'];
+
+// ── CLOCK ──
+function tick(){
+  var n = new Date();
+  document.getElementById('clock').textContent = n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('dateDisp').textContent = days[n.getDay()]+', '+n.getDate()+' '+months[n.getMonth()]+' '+n.getFullYear();
+}
+setInterval(tick,1000); tick();
+
+// ── NAVIGATION ──
+function nav(name, el){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pane-'+name).classList.add('on');
+  el.classList.add('on');
+  if(name==='calendar'){ renderCal(); renderAllEvents(); }
+  if(name==='countdown') renderCountdowns();
+  if(name==='notes') renderNotes();
+}
+
+// ── JSONBIN SYNC ──
+async function loadFromCloud(){
+  if(!configured) return loadLocal();
+  try{
+    var r = await fetch(JSONBIN_URL+'/latest', {headers:{'X-Master-Key':JSONBIN_API_KEY}});
+    var d = await r.json();
+    var rec = d.record || {};
+    notes = rec.notes || [];
+    customEvents = rec.events || [];
+    countdowns = rec.countdowns || [];
+    if(countdowns.length===0) seedMexico();
+    renderAll();
+  }catch(e){ loadLocal(); }
+}
+
+function loadLocal(){
+  try{
+    var n=localStorage.getItem('cc_notes'); if(n) notes=JSON.parse(n);
+    var e=localStorage.getItem('cc_events'); if(e) customEvents=JSON.parse(e);
+    var c=localStorage.getItem('cc_cd'); if(c) countdowns=JSON.parse(c);
+  }catch(e){}
+  if(countdowns.length===0) seedMexico();
+  renderAll();
+}
+
+function seedMexico(){
+  countdowns = [{id:'mx2026',title:'Mexico Trip ✈',date:'2026-06-28',time:'09:00',color:'green'}];
+}
+
+function scheduleSave(){
+  clearTimeout(syncTimeout);
+  syncTimeout = setTimeout(saveToCloud, 1500);
+}
+
+async function saveToCloud(){
+  var payload = {notes, events:customEvents, countdowns};
+  // Always save locally as fallback
+  try{
+    localStorage.setItem('cc_notes',JSON.stringify(notes));
+    localStorage.setItem('cc_events',JSON.stringify(customEvents));
+    localStorage.setItem('cc_cd',JSON.stringify(countdowns));
+  }catch(e){}
+  if(!configured) return;
+  try{
+    await fetch(JSONBIN_URL, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Master-Key':JSONBIN_API_KEY},
+      body: JSON.stringify(payload)
+    });
+  }catch(e){}
+}
+
+// ── GOOGLE OAUTH ──
+function signInGoogle(){
+  if(!configured){ alert('Please set up your Google Client ID first. See the setup guide.'); return; }
+  google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly',
+    callback: function(resp){
+      if(resp.access_token){
+        googleToken = resp.access_token;
+        document.getElementById('chip-gmail').classList.add('connected');
+        document.getElementById('chip-cal').classList.add('connected');
+        document.getElementById('signout-btn').style.display='';
+        loadGmail();
+        loadCalendar();
+      }
+    }
+  }).requestAccessToken();
+}
+
+function signOut(){
+  googleToken = null;
+  ['chip-gmail','chip-cal'].forEach(id=>{
+    document.getElementById(id).classList.remove('connected');
+  });
+  document.getElementById('signout-btn').style.display='none';
+  gmailMsgs=[]; calEvents=[];
+  renderMail(); renderTodayEvents(); renderWeekStrip();
+}
+
+// ── GMAIL ──
+async function loadGmail(){
+  if(!googleToken){ renderMailEmpty(); return; }
+  setLoading('ov-mailbody'); setLoading('mailFull');
+  try{
+    // Get unread message IDs
+    var r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages?q=is:unread+in:inbox&maxResults=15',{
+      headers:{Authorization:'Bearer '+googleToken}
+    });
+    var d = await r.json();
+    var ids = (d.messages||[]).map(m=>m.id);
+
+    // Fetch each message header
+    var msgs = await Promise.all(ids.slice(0,10).map(async id=>{
+      var mr = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+id+'?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date',{
+        headers:{Authorization:'Bearer '+googleToken}
+      });
+      var md = await mr.json();
+      var hdrs = {};
+      (md.payload?.headers||[]).forEach(h=>hdrs[h.name]=h.value);
+      var from = hdrs['From']||'';
+      var name = from.replace(/<.*>/,'').replace(/"/g,'').trim() || from.split('@')[0];
+      var time = hdrs['Date'] ? new Date(hdrs['Date']).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '';
+      return {id, sender:name, subject:hdrs['Subject']||'(no subject)', time};
+    }));
+    gmailMsgs = msgs;
+    renderMail();
+  }catch(e){
+    renderMailError();
+  }
+}
+
+function renderMail(){
+  var c = gmailMsgs.length;
+  document.getElementById('ov-mailbadge').textContent = c;
+  document.getElementById('mailbadge2').textContent = c;
+  if(c===0){
+    var m='<div class="empty">Inbox clear &#10003;</div>';
+    document.getElementById('ov-mailbody').innerHTML=m;
+    document.getElementById('mailFull').innerHTML=m;
+    return;
+  }
+  var html = gmailMsgs.map(m=>`
+    <div class="mail-row">
+      <div class="mail-dot"></div>
+      <div class="mail-info">
+        <div class="mail-from">${esc(m.sender)}</div>
+        <div class="mail-subj">${esc(m.subject)}</div>
+      </div>
+      <div class="mail-time">${esc(m.time)}</div>
+    </div>`).join('');
+  document.getElementById('ov-mailbody').innerHTML = gmailMsgs.slice(0,3).map(m=>`
+    <div class="mail-row">
+      <div class="mail-dot"></div>
+      <div class="mail-info">
+        <div class="mail-from">${esc(m.sender)}</div>
+        <div class="mail-subj">${esc(m.subject)}</div>
+      </div>
+      <div class="mail-time">${esc(m.time)}</div>
+    </div>`).join('');
+  document.getElementById('mailFull').innerHTML = html;
+}
+
+function renderMailEmpty(){
+  var m = '<div class="empty">Sign in with Google to see your mail</div>';
+  document.getElementById('ov-mailbody').innerHTML=m;
+  document.getElementById('mailFull').innerHTML=m;
+  document.getElementById('ov-mailbadge').textContent='-';
+  document.getElementById('mailbadge2').textContent='-';
+}
+function renderMailError(){
+  var m = '<div class="empty">Could not load Gmail &mdash; try signing in again</div>';
+  document.getElementById('ov-mailbody').innerHTML=m;
+  document.getElementById('mailFull').innerHTML=m;
+}
+
+// ── GOOGLE CALENDAR ──
+async function loadCalendar(){
+  if(!googleToken){ renderCalEmpty(); return; }
+  try{
+    var now = new Date().toISOString();
+    var end = new Date(); end.setDate(end.getDate()+60);
+    var r = await fetch(
+      'https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin='+encodeURIComponent(now)+'&timeMax='+encodeURIComponent(end.toISOString())+'&singleEvents=true&orderBy=startTime&maxResults=50',
+      {headers:{Authorization:'Bearer '+googleToken}}
+    );
+    var d = await r.json();
+    calEvents = (d.items||[]).map(ev=>({
+      title: ev.summary||'(no title)',
+      date: (ev.start?.date || ev.start?.dateTime||'').split('T')[0],
+      time: ev.start?.dateTime ? new Date(ev.start.dateTime).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : 'All Day',
+      location: ev.location||''
+    }));
+    renderTodayEvents(); renderWeekStrip(); renderAllEvents(); renderCal();
+  }catch(e){
+    renderCalEmpty();
+  }
+}
+
+function renderCalEmpty(){
+  document.getElementById('ov-todaybody').innerHTML='<div class="empty">Sign in with Google to see your calendar</div>';
+}
+
+// ── TODAY EVENTS ──
+function renderTodayEvents(){
+  var td = new Date().toISOString().split('T')[0];
+  var evs = allEvs().filter(e=>e.date===td);
+  document.getElementById('ov-todaybadge').textContent = evs.length;
+  if(evs.length===0){
+    document.getElementById('ov-todaybody').innerHTML='<div class="empty">Nothing on today</div>';
+    return;
+  }
+  document.getElementById('ov-todaybody').innerHTML = evs.map((e,i)=>`
+    <div class="ev">
+      <div class="ev-bar ${barClass[i%4]}"></div>
+      <div class="ev-body">
+        <div class="ev-title">${esc(e.title)}</div>
+        <div class="ev-sub">${esc(e.time||'All Day')}${e.location?' &middot; '+esc(e.location):''}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── WEEK STRIP ──
+function renderWeekStrip(){
+  var now = new Date();
+  var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var html = '';
+  for(var i=0;i<7;i++){
+    var d = new Date(now); d.setDate(d.getDate()+i);
+    var ds = d.toISOString().split('T')[0];
+    var evs = allEvs().concat(countdowns).filter(e=>e.date===ds);
+    html += `<div class="wday ${i===0?'today':''}">
+      <div class="wday-name">${days[d.getDay()]}</div>
+      <div class="wday-num">${d.getDate()}</div>
+      <div class="wday-ev">${evs.length ? evs.length+' event'+(evs.length>1?'s':'') : 'Free'}</div>
+      ${evs.length?'<div class="wday-dot"></div>':''}
+    </div>`;
+  }
+  document.getElementById('weekStrip').innerHTML = html;
+}
+
+// ── ALL EVENTS ──
+function renderAllEvents(){
+  var evs = allEvs();
+  if(evs.length===0){
+    document.getElementById('allEvents').innerHTML='<div class="empty">No upcoming events</div>';
+    return;
+  }
+  document.getElementById('allEvents').innerHTML = evs.map((e,i)=>`
+    <div class="ev">
+      <div class="ev-bar ${barClass[i%4]}"></div>
+      <div class="ev-body" style="flex:1">
+        <div class="ev-title">${esc(e.title)}</div>
+        <div class="ev-sub">${esc(e.date)} &middot; ${esc(e.time||'All Day')}${e.location?' &middot; '+esc(e.location):''}</div>
+      </div>
+      ${e.local?`<button class="btn-danger" onclick="delEvent('${e.id}')">&#x2715;</button>`:''}
+    </div>`).join('');
+}
+
+// ── ADD / DELETE EVENTS ──
+function addEvent(){
+  var t = document.getElementById('evTitle').value.trim();
+  var dt = document.getElementById('evDate').value;
+  if(!t||!dt){ alert('Please enter a title and date'); return; }
+  customEvents.push({id:Date.now().toString(),title:t,date:dt,time:document.getElementById('evTime').value,location:document.getElementById('evLoc').value.trim(),local:true});
+  scheduleSave();
+  document.getElementById('evTitle').value=''; document.getElementById('evDate').value=''; document.getElementById('evTime').value=''; document.getElementById('evLoc').value='';
+  renderTodayEvents(); renderWeekStrip(); renderAllEvents(); renderCal();
+}
+function delEvent(id){
+  customEvents = customEvents.filter(e=>e.id!==id);
+  scheduleSave();
+  renderTodayEvents(); renderWeekStrip(); renderAllEvents(); renderCal();
+}
+
+// ── CALENDAR WIDGET ──
+function renderCal(){
+  var d = calMonth;
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthFull').textContent = months[d.getMonth()]+' '+d.getFullYear();
+  document.getElementById('calMonthLbl').textContent = months[d.getMonth()]+' '+d.getFullYear();
+  var first = new Date(d.getFullYear(),d.getMonth(),1);
+  var last = new Date(d.getFullYear(),d.getMonth()+1,0);
+  var today = new Date().toDateString();
+  var evDates = new Set(allEvs().concat(countdowns).map(e=>e.date));
+  var html = ['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<div class="cal-dn">${x}</div>`).join('');
+  for(var i=0;i<first.getDay();i++){
+    var p=new Date(first); p.setDate(p.getDate()-(first.getDay()-i));
+    html+=`<div class="cal-d other">${p.getDate()}</div>`;
+  }
+  for(var d2=1;d2<=last.getDate();d2++){
+    var dt=new Date(d.getFullYear(),d.getMonth(),d2);
+    var ds=dt.toISOString().split('T')[0];
+    var isT=dt.toDateString()===today;
+    html+=`<div class="cal-d ${isT?'today':''} ${evDates.has(ds)?'hase':''}">${d2}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+}
+function chMonth(dir){
+  calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+dir,1);
+  renderCal();
+}
+
+// ── COUNTDOWNS ──
+function addCountdown(){
+  var t=document.getElementById('cdTitle').value.trim();
+  var dt=document.getElementById('cdDate').value;
+  if(!t||!dt){ alert('Please enter a name and date'); return; }
+  countdowns.push({id:Date.now().toString(),title:t,date:dt,time:document.getElementById('cdTime').value||'09:00',color:document.getElementById('cdColor').value});
+  scheduleSave();
+  document.getElementById('cdTitle').value=''; document.getElementById('cdDate').value='';
+  renderCountdowns(); updateNextCd();
+}
+function delCountdown(id){
+  countdowns=countdowns.filter(c=>c.id!==id);
+  scheduleSave();
+  renderCountdowns(); updateNextCd();
+}
+
+function renderCountdowns(){
+  if(countdowns.length===0){
+    document.getElementById('cdList').innerHTML='<div class="empty">No countdowns yet</div>';
+    return;
+  }
+  var now=new Date();
+  document.getElementById('cdList').innerHTML=countdowns.map(cd=>{
+    var target=new Date(cd.date+'T'+(cd.time||'09:00'));
+    var diff=target-now;
+    var past=diff<0;
+    var col=colMap[cd.color]||colMap.green;
+    var days=past?0:Math.floor(diff/86400000);
+    var hrs=past?0:Math.floor((diff%86400000)/3600000);
+    var mins=past?0:Math.floor((diff%3600000)/60000);
+    var secs=past?0:Math.floor((diff%60000)/1000);
+    return `<div class="cd-card">
+      <div class="cd-top">
+        <div class="cd-name">${esc(cd.title)}</div>
+        <button class="btn-danger" onclick="delCountdown('${cd.id}')">&#x2715;</button>
+      </div>
+      <div class="cd-date-lbl">${esc(cd.date)} at ${esc(cd.time||'09:00')}</div>
+      ${past?`<div style="color:var(--coral);font-size:13px">This event has passed</div>`:`
+      <div class="cd-units">
+        <div class="cd-unit"><span class="cd-num" style="color:${col}" id="cd-d-${cd.id}">${days}</span><span class="cd-lbl">days</span></div>
+        <span class="cd-sep">:</span>
+        <div class="cd-unit"><span class="cd-num" id="cd-h-${cd.id}">${fmt2(hrs)}</span><span class="cd-lbl">hrs</span></div>
+        <span class="cd-sep">:</span>
+        <div class="cd-unit"><span class="cd-num" id="cd-m-${cd.id}">${fmt2(mins)}</span><span class="cd-lbl">min</span></div>
+        <span class="cd-sep">:</span>
+        <div class="cd-unit"><span class="cd-num" id="cd-s-${cd.id}">${fmt2(secs)}</span><span class="cd-lbl">sec</span></div>
+      </div>`}
+    </div>`;
+  }).join('');
+}
+
+function updateNextCd(){
+  var now=new Date();
+  var up=countdowns.filter(c=>new Date(c.date+'T'+(c.time||'09:00'))>now).sort((a,b)=>a.date.localeCompare(b.date));
+  var el=document.getElementById('ov-cdbox');
+  if(!el)return;
+  if(up.length===0){el.innerHTML='<div class="empty">No upcoming countdowns</div>';return;}
+  var cd=up[0];
+  var diff=new Date(cd.date+'T'+(cd.time||'09:00'))-now;
+  var col=colMap[cd.color]||colMap.green;
+  el.innerHTML=`
+    <div style="font-size:13px;font-weight:500;margin-bottom:8px">${esc(cd.title)}</div>
+    <div class="cd-units">
+      <div class="cd-unit" style="min-width:52px"><span class="cd-num" style="color:${col};font-size:26px">${Math.floor(diff/86400000)}</span><span class="cd-lbl">days</span></div>
+      <span class="cd-sep">:</span>
+      <div class="cd-unit"><span class="cd-num" style="font-size:26px">${fmt2(Math.floor((diff%86400000)/3600000))}</span><span class="cd-lbl">hrs</span></div>
+    </div>
+    <div style="font-size:10px;color:var(--hint);margin-top:6px">${esc(cd.date)}</div>`;
+}
+
+// Live countdown tick
+setInterval(function(){
+  var now=new Date();
+  countdowns.forEach(function(cd){
+    var diff=new Date(cd.date+'T'+(cd.time||'09:00'))-now;
+    if(diff<0)return;
+    var dEl=document.getElementById('cd-d-'+cd.id);
+    var hEl=document.getElementById('cd-h-'+cd.id);
+    var mEl=document.getElementById('cd-m-'+cd.id);
+    var sEl=document.getElementById('cd-s-'+cd.id);
+    if(dEl)dEl.textContent=Math.floor(diff/86400000);
+    if(hEl)hEl.textContent=fmt2(Math.floor((diff%86400000)/3600000));
+    if(mEl)mEl.textContent=fmt2(Math.floor((diff%3600000)/60000));
+    if(sEl)sEl.textContent=fmt2(Math.floor((diff%60000)/1000));
+  });
+  updateNextCd();
+},1000);
+
+// ── NOTES ──
+function addNote(){
+  var t=document.getElementById('noteText').value.trim();
+  if(!t)return;
+  notes.unshift({id:Date.now().toString(),text:t,type:document.getElementById('noteType').value,date:document.getElementById('noteDate').value,created:new Date().toLocaleDateString('en-GB')});
+  scheduleSave();
+  document.getElementById('noteText').value=''; document.getElementById('noteDate').value='';
+  renderNotes();
+}
+function delNote(id){
+  notes=notes.filter(n=>n.id!==id);
+  scheduleSave();
+  renderNotes();
+}
+function renderNotes(){
+  document.getElementById('noteCount').textContent=notes.length;
+  if(notes.length===0){document.getElementById('notesList').innerHTML='<div class="empty">No notes yet</div>';return;}
+  document.getElementById('notesList').innerHTML=notes.map(n=>`
+    <div class="note-card ${n.type==='reminder'?'reminder':''}">
+      <button class="note-del" onclick="delNote('${n.id}')">&#x2715;</button>
+      <div class="note-text">${n.type==='reminder'?'<span style="color:var(--amber);font-size:11px;font-weight:600;display:block;margin-bottom:3px">REMINDER</span>':''}${esc(n.text)}</div>
+      <div class="note-meta">${esc(n.created)}${n.date?' &middot; Due: '+esc(n.date):''}</div>
+    </div>`).join('');
+}
+
+// ── NEWS TICKER ──
+async function loadNews(){
+  // RSS feeds tried in order — BBC main news + BBC World as fallback
+  var feeds = [
+    'https://feeds.bbci.co.uk/news/rss.xml',
+    'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'https://feeds.bbci.co.uk/news/technology/rss.xml'
+  ];
+  var headlines = [];
+  for(var i=0; i<feeds.length && headlines.length < 8; i++){
+    try{
+      var r = await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feeds[i])+'&count=10');
+      var d = await r.json();
+      if(d.items && d.items.length){
+        d.items.forEach(function(item){
+          if(headlines.length < 12) headlines.push(item.title);
+        });
+      }
+    }catch(e){}
+  }
+  if(headlines.length){
+    var doubled = [...headlines,...headlines];
+    document.getElementById('tickerTrack').innerHTML = doubled.map(function(h){
+      return '<span class="ticker-item">'+esc(h)+'</span><span class="ticker-sep">&bull;</span>';
+    }).join('');
+  }
+}
+
+// ── LOADING HELPERS ──
+function setLoading(id){ document.getElementById(id).innerHTML='<div class="empty"><span class="spin"></span>Loading...</div>'; }
+
+// ── RENDER ALL ──
+function renderAll(){
+  renderTodayEvents();
+  renderWeekStrip();
+  renderAllEvents();
+  renderCal();
+  renderCountdowns();
+  renderNotes();
+  updateNextCd();
+  renderMailEmpty();
+}
+
+// ── INIT ──
+loadFromCloud();
+loadNews();
+setInterval(loadNews, 1800000);
+setInterval(function(){
+  if(googleToken){ loadGmail(); loadCalendar(); }
+}, 300000);
+</script>
+</body>
+</html>

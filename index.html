@@ -382,9 +382,9 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
 // ╔══════════════════════════════════════════════════════════╗
 // ║  CONFIG — REPLACE THESE THREE VALUES                     ║
 // ╚══════════════════════════════════════════════════════════╝
-var GOOGLE_CLIENT_ID   = 'YOUR_GOOGLE_CLIENT_ID';   // from Google Cloud Console
-var JSONBIN_BIN_ID     = 'YOUR_JSONBIN_BIN_ID';     // from jsonbin.io
-var JSONBIN_API_KEY    = 'YOUR_JSONBIN_API_KEY';    // from jsonbin.io
+var GOOGLE_CLIENT_ID   = '69125127126-0dapdphppeof8vb90u1114qf58ildres.apps.googleusercontent.com';
+var JSONBIN_BIN_ID     = '69d91254aaba882197e4e2aa';
+var JSONBIN_API_KEY    = '$2a$10$7zTtszuVjn2zi.UgTnXTkulMTFS.OqW5DqhLf2f/9FQ1lk8fUf8gq';
 // ══════════════════════════════════════════════════════════
 
 var JSONBIN_URL = 'https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID;
@@ -395,7 +395,7 @@ var calEvents = [], gmailMsgs = [];
 var calMonth = new Date();
 var googleToken = null;
 var syncTimeout = null;
-var configured = GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID';
+var configured = GOOGLE_CLIENT_ID.indexOf('googleusercontent.com') !== -1;
 
 if (!configured) document.getElementById('configBanner').classList.add('show');
 
